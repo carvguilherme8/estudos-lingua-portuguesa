@@ -22,6 +22,7 @@ window.GRUPOS = [
     { id: "coe-referenciacao", titulo: "Referenciação: anáfora, catáfora e elipse", peso: 5 },
     { id: "coe-pronomes-retomada", titulo: "Pronomes de retomada (este, esse, aquele, o qual, cujo)", peso: 5 },
     { id: "coe-substituicao-lexical", titulo: "Substituição lexical: sinônimos, hiperônimos e nominalização", peso: 4 },
+    { id: "coe-repeticao", titulo: "Repetição como recurso coesivo", peso: 3 },
     { id: "coe-conectores-valores", titulo: "Conectores e seus valores semânticos", peso: 5 },
     { id: "coe-conectores-troca", titulo: "Troca de conectores e ajustes de modo verbal", peso: 5 },
     { id: "coe-coerencia-progressao", titulo: "Coerência, progressão e não contradição", peso: 4 },
@@ -48,6 +49,7 @@ window.GRUPOS = [
     { id: "sin-aposto-vocativo-predicativo", titulo: "Aposto, vocativo e predicativo", peso: 3 }
   ]},
   { id: "per", titulo: "Período composto", aulas: [
+    { id: "per-coordenacao-termos", titulo: "Coordenação entre termos da oração", peso: 3 },
     { id: "per-coordenacao", titulo: "Orações coordenadas", peso: 4 },
     { id: "per-substantivas", titulo: "Orações subordinadas substantivas", peso: 4 },
     { id: "per-adjetivas", titulo: "Orações adjetivas: restritivas e explicativas", peso: 5 },

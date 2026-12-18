@@ -54,6 +54,8 @@ function marcar() { sujo = true; salvar(); }
 
 /* ================= Utilidades ================= */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// texto das questões: escapa tudo, mas preserva ênfases simples (<em>, <strong>) usadas nos dados
+const rico = s => esc(s).replace(/&lt;(\/?)(em|strong|b|i)&gt;/g, '<$1$2>');
 const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function fmtTempo(seg) {
   seg = Math.round(seg);
@@ -348,12 +350,12 @@ function vQuestaoTreino() {
   const certa = resp === q.gabarito;
   const margem = resp
     ? `<div class="correcao ${certa ? 'acerto' : 'erro'}"><div class="veredito">${marcaSvg(certa ? 'visto' : 'supressao')}${certa ? 'Certo, você acertou' : 'Errado, correção:'}</div>
-        <div class="gab">Gabarito: ${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}</div><div class="regra">${esc(q.comentario)}</div></div>`
+        <div class="gab">Gabarito: ${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}</div><div class="regra">${rico(q.comentario)}</div></div>`
     : '<span>A correção aparece aqui depois da sua resposta.</span>';
   app.innerHTML = `<div class="progresso-q"><span>Questão ${T.i + 1} de ${T.fila.length} · ${esc(m ? m.titulo : q.aula)}</span><span>${T.acertos}/${T.feitas} certas</span></div>
     <div class="card"><div class="prova"><div class="texto">${badgeOrigem(q)}
-    ${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}
-    <p class="afirm ${resp && !certa && resp === 'C' ? 'errada' : ''}">${esc(q.afirmativa)}</p>
+    ${q.textoBase ? `<div class="texto-base">${rico(q.textoBase)}</div>` : ''}
+    <p class="afirm ${resp && !certa && resp === 'C' ? 'errada' : ''}">${rico(q.afirmativa)}</p>
     <div class="resp" role="group" aria-label="Julgue o item"><button data-v="C" class="${cls('C')}" ${resp ? 'disabled' : ''}>CERTO</button><button data-v="E" class="${cls('E')}" ${resp ? 'disabled' : ''}>ERRADO</button></div>
     <div class="acoes" style="margin-top:0">${resp ? `<button class="btn" id="prox">${T.i + 1 < T.fila.length ? 'Próxima questão' : 'Finalizar'}</button>` : '<button class="btn sec" id="pular">Pular</button>'}</div></div>
     <aside class="margem ${resp ? '' : 'vazia'}" aria-live="polite">${margem}</aside></div></div>`;
@@ -408,8 +410,8 @@ function vSimQuestao() {
   app.innerHTML = `<div class="barra-sim">
       <span>Item <b>${SIM.i + 1}</b>/${SIM.fila.length}</span><span class="cron" id="cron"></span></div>
     <div class="card"><p class="mut">${esc(m ? m.titulo : '')}</p>
-      ${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}
-      <p class="afirm">${esc(q.afirmativa)}</p>
+      ${q.textoBase ? `<div class="texto-base">${rico(q.textoBase)}</div>` : ''}
+      <p class="afirm">${rico(q.afirmativa)}</p>
       <div class="resp" role="group" aria-label="Julgue o item"><button data-v="C" class="${sel === 'C' ? 'sel' : ''}">CERTO</button><button data-v="E" class="${sel === 'E' ? 'sel' : ''}">ERRADO</button>
       ${branco ? `<button data-v="B" class="${sel === 'B' ? 'sel' : ''}">EM BRANCO</button>` : ''}</div>
       <div class="acoes"><button class="btn sec" id="ant" ${SIM.i ? '' : 'disabled'}>Anterior</button><button class="btn sec" id="prox" ${SIM.i < SIM.fila.length - 1 ? '' : 'disabled'}>Próximo</button><button class="btn perigo" id="fim">Finalizar</button></div></div>
@@ -461,10 +463,10 @@ function vSimResultado() {
     <h2>Gabarito comentado</h2>
     ${SIM.fila.map((q, i) => {
       const u = SIM.resp[q.id], ok = u === q.gabarito, br = !u || u === 'B';
-      return `<details class="card"><summary><b>${i + 1}.</b> ${br ? 'em branco' : ok ? 'certo' : 'errado'} — ${esc(q.afirmativa.slice(0, 90))}…</summary>
-        ${badgeOrigem(q)}${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}<p class="afirm">${esc(q.afirmativa)}</p>
+      return `<details class="card"><summary><b>${i + 1}.</b> ${br ? 'em branco' : ok ? 'certo' : 'errado'} — ${esc(q.afirmativa.replace(/<[^>]+>/g, "").slice(0, 90))}…</summary>
+        ${badgeOrigem(q)}${q.textoBase ? `<div class="texto-base">${rico(q.textoBase)}</div>` : ''}<p class="afirm">${rico(q.afirmativa)}</p>
         <p>Sua resposta: <b>${br ? 'em branco' : u === 'C' ? 'CERTO' : 'ERRADO'}</b> · Gabarito: <b>${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}</b></p>
-        <div class="feedback ${ok ? 'ok' : 'err'}">${esc(q.comentario)}</div></details>`;
+        <div class="feedback ${ok ? 'ok' : 'err'}">${rico(q.comentario)}</div></details>`;
     }).join('')}
     <div class="acoes"><button class="btn" id="novo">Novo simulado</button><a class="btn sec" href="#/">Painel</a></div>`;
   document.getElementById('novo').onclick = () => { SIM = null; vSimulado(); };
