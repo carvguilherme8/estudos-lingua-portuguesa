@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Português Cebraspe — Plataforma de Estudos</title>
+<meta name="description" content="Plataforma pessoal de estudos de Língua Portuguesa para concursos, no padrão Cebraspe (Certo/Errado).">
+<link rel="preload" href="assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script>
+  // aplica o tema antes de pintar a página (evita "flash")
+  try {
+    var c = JSON.parse(localStorage.getItem('lp-cebraspe-v1') || '{}').config || {};
+    var t = c.tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+    document.documentElement.setAttribute('data-tema', t);
+  } catch (e) {}
+</script>
+</head>
+<body>
+<a class="pular" href="#app">Ir para o conteúdo</a>
+<div class="estrutura">
+  <aside class="trilho">
+    <a class="marca" href="#/" aria-label="Português Cebraspe, painel">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 20l7-9 7 9M12 11V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Português<b>Cebraspe</b></span>
+    </a>
+    <nav id="menu" aria-label="Principal">
+      <a href="#/" data-r="">Painel</a>
+      <a href="#/aulas" data-r="aulas">Aulas</a>
+      <a href="#/treino" data-r="treino">Treino</a>
+      <a href="#/simulado" data-r="simulado">Simulado</a>
+      <a href="#/progresso" data-r="progresso">Progresso</a>
+    </nav>
+    <div class="trilho-pe">
+      <p class="hoje"><span>Estudado hoje</span><b id="hojeTempo">0s</b></p>
+      <button id="btnTema" class="btn-tema" type="button" aria-label="Alternar modo claro e escuro">
+        <span class="tema-rot">Modo escuro</span>
+      </button>
+    </div>
+  </aside>
+  <main id="app" tabindex="-1"></main>
+</div>
+<footer class="rodape">Os dados ficam só neste navegador. Em <a href="#/progresso">Progresso</a> você exporta o backup em JSON.</footer>
+
+<!-- Mapa do conteúdo; as aulas e questões (data/aulas, data/q) são carregadas pelo app.js -->
+<script src="data/grupos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
