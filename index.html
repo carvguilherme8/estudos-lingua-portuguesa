@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Português Cebraspe — Plataforma de Estudos</title>
 <meta name="description" content="Plataforma pessoal de estudos de Língua Portuguesa para concursos, no padrão Cebraspe (Certo/Errado).">
+<link rel="preload" href="assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script>
   // aplica o tema antes de pintar a página (evita "flash")
@@ -16,19 +18,30 @@
 </script>
 </head>
 <body>
-<header class="topo">
-  <a class="marca" href="#/">Português <span>Cebraspe</span></a>
-  <nav id="menu" aria-label="Principal">
-    <a href="#/" data-r="">Painel</a>
-    <a href="#/aulas" data-r="aulas">Aulas</a>
-    <a href="#/treino" data-r="treino">Treino</a>
-    <a href="#/simulado" data-r="simulado">Simulado</a>
-    <a href="#/progresso" data-r="progresso">Progresso</a>
-  </nav>
-  <button id="btnTema" class="icone" title="Alternar modo claro/escuro" aria-label="Alternar tema">◐</button>
-</header>
-<main id="app" tabindex="-1"></main>
-<footer class="rodape">Dados salvos apenas neste navegador (localStorage). Use <a href="#/progresso">Exportar</a> para fazer backup.</footer>
+<a class="pular" href="#app">Ir para o conteúdo</a>
+<div class="estrutura">
+  <aside class="trilho">
+    <a class="marca" href="#/" aria-label="Português Cebraspe, painel">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 20l7-9 7 9M12 11V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Português<b>Cebraspe</b></span>
+    </a>
+    <nav id="menu" aria-label="Principal">
+      <a href="#/" data-r="">Painel</a>
+      <a href="#/aulas" data-r="aulas">Aulas</a>
+      <a href="#/treino" data-r="treino">Treino</a>
+      <a href="#/simulado" data-r="simulado">Simulado</a>
+      <a href="#/progresso" data-r="progresso">Progresso</a>
+    </nav>
+    <div class="trilho-pe">
+      <p class="hoje"><span>Estudado hoje</span><b id="hojeTempo">0s</b></p>
+      <button id="btnTema" class="btn-tema" type="button" aria-label="Alternar modo claro e escuro">
+        <span class="tema-rot">Modo escuro</span>
+      </button>
+    </div>
+  </aside>
+  <main id="app" tabindex="-1"></main>
+</div>
+<footer class="rodape">Os dados ficam só neste navegador. Em <a href="#/progresso">Progresso</a> você exporta o backup em JSON.</footer>
 
 <!-- Conteúdo teórico (um arquivo por módulo) -->
 <script src="data/conteudo/m01.js"></script>

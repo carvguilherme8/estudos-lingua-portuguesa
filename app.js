@@ -113,13 +113,26 @@ setInterval(() => {
 window.addEventListener('beforeunload', salvar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
 
-/* ================= Tema ================= */
+/* ================= Tema e rodapé do trilho ================= */
 function temaAtual() { return document.documentElement.getAttribute('data-tema') || 'claro'; }
+function rotuloTema() { document.querySelector('.tema-rot').textContent = temaAtual() === 'escuro' ? 'Modo claro' : 'Modo escuro'; }
 document.getElementById('btnTema').addEventListener('click', () => {
   const t = temaAtual() === 'escuro' ? 'claro' : 'escuro';
   document.documentElement.setAttribute('data-tema', t);
-  S.config.tema = t; marcar();
+  S.config.tema = t; marcar(); rotuloTema();
 });
+rotuloTema();
+function atualizarHoje() { document.getElementById('hojeTempo').textContent = fmtTempo(S.tempo.porDia[hoje()] || 0); }
+setInterval(atualizarHoje, 15000);
+
+/* Sinais de revisão (desenhados em SVG): visto, supressão, inserção, círculo */
+const MARCA = {
+  visto: '<path d="M4 13l5 5L20 6"/>',
+  supressao: '<path d="M4 14c0-6 7-6 7-1 0 4-7 3-7-1zM11 13l9-6"/>',
+  insercao: '<path d="M5 20l7-9 7 9M12 11V4"/>',
+  circulo: '<circle cx="12" cy="12" r="8"/>'
+};
+const marcaSvg = (tipo, cls) => `<svg class="marca-svg ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MARCA[tipo]}</svg>`;
 
 /* ================= Componentes ================= */
 function badgeOrigem(q) {
@@ -129,16 +142,17 @@ function badgeOrigem(q) {
 }
 function barra(valor, cls) { return `<div class="barra"><i class="${cls || ''}" style="width:${Math.max(0, Math.min(100, valor))}%"></i></div>`; }
 function corTaxa(t) { return t == null ? '' : t >= .7 ? 'ok' : t >= .5 ? 'warn' : 'err'; }
+const VAR_COR = { ok: 'var(--visto)', warn: 'var(--aviso)', err: 'var(--lapis)' };
 
 function graficoBarras(lista) {
   // lista: [{rot, valor(0-1|null)}]
   const W = 640, L = 150, H = lista.length * 26 + 10;
   const linhas = lista.map((it, i) => {
     const y = i * 26 + 6, w = it.valor == null ? 0 : (W - L - 50) * it.valor;
-    const cor = it.valor == null ? 'var(--bord)' : `var(--${corTaxa(it.valor)})`;
+    const cor = it.valor == null ? 'var(--pauta)' : VAR_COR[corTaxa(it.valor)];
     return `<text x="0" y="${y + 13}">${esc(it.rot)}</text>
-      <rect x="${L}" y="${y}" width="${W - L - 50}" height="16" rx="4" fill="var(--bord)" opacity=".5"/>
-      <rect x="${L}" y="${y}" width="${w}" height="16" rx="4" fill="${cor}"/>
+      <rect x="${L}" y="${y}" width="${W - L - 50}" height="16" fill="var(--folha2)" stroke="var(--pauta)"/>
+      <rect x="${L}" y="${y}" width="${w}" height="16" fill="${cor}"/>
       <text x="${L + (W - L - 50) + 6}" y="${y + 13}">${it.valor == null ? '—' : pct(it.valor) + '%'}</text>`;
   }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Taxa de acerto por tópico">${linhas}</svg>`;
@@ -154,10 +168,10 @@ function graficoSimulados() {
   const y = v => 10 + (max - v) / (max - min) * (H - 30);
   const pts = sims.map((s, i) => `${x(i)},${y(val(s))}`).join(' ');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução nos simulados">
-    <line x1="${P}" x2="${W - 10}" y1="${y(0)}" y2="${y(0)}" stroke="var(--bord)"/>
+    <line x1="${P}" x2="${W - 10}" y1="${y(0)}" y2="${y(0)}" stroke="var(--pauta-2)"/>
     <text x="0" y="${y(0) + 4}">0%</text><text x="0" y="${y(100) + 4}">100%</text>
-    <polyline points="${pts}" fill="none" stroke="var(--pri)" stroke-width="2.5"/>
-    ${sims.map((s, i) => `<circle cx="${x(i)}" cy="${y(val(s))}" r="4" fill="var(--pri)"><title>${fmtData(s.data)}: ${s.nota} / ${s.total}</title></circle>`).join('')}
+    <polyline points="${pts}" fill="none" stroke="var(--noite-2)" stroke-width="2.5"/>
+    ${sims.map((s, i) => `<circle cx="${x(i)}" cy="${y(val(s))}" r="4" fill="var(--noite-2)"><title>${fmtData(s.data)}: ${s.nota} / ${s.total}</title></circle>`).join('')}
   </svg>`;
 }
 
@@ -179,6 +193,7 @@ function navegar() {
   document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('ativo', a.dataset.r === (r === 'aula' ? 'aulas' : r)));
   const views = { '': vPainel, aulas: vAulas, aula: () => vAula(partes[1]), treino: () => vTreino(params), simulado: vSimulado, progresso: vProgresso };
   (views[r] || vPainel)();
+  atualizarHoje();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', navegar);
@@ -198,25 +213,25 @@ function vPainel() {
   if (topo) {
     const aulaBtn = `<a class="btn sec" href="#/aula/${topo.m.id}">Abrir aula</a>`;
     const qBtn = qsDe(topo.m.id).length ? `<a class="btn" href="#/treino?mod=${topo.m.id}&filtro=todas&iniciar=1">Iniciar questões</a>` : '';
-    proximo = `<div class="card destaque ${topo.nivel === 'alta' ? 'alta' : topo.nivel === 'média' ? 'media' : ''}">
-      <span class="tag">Próximo passo recomendado</span><span class="tag peso">Índice ${Math.round(topo.indice)}</span>
-      <h2 style="margin-top:.5rem">${esc(topo.m.titulo)}</h2>
+    proximo = `<section class="passo ${topo.nivel === 'alta' ? 'alta' : ''}" aria-labelledby="passoT">
+      <div><h2 id="passoT">Próximo passo: ${esc(topo.m.titulo)}</h2>
       <p>${esc(topo.texto)}</p>
-      <div class="acoes">${qBtn}${aulaBtn}</div></div>`;
+      <div class="acoes">${qBtn}${aulaBtn}</div></div>
+      <div class="indice">${marcaSvg(topo.nivel === 'alta' ? 'insercao' : 'circulo')}<b>${Math.round(topo.indice)}</b><span>índice de prioridade (0–100), nível ${topo.nivel}</span></div></section>`;
   }
 
   app.innerHTML = `<h1>O que estudar agora?</h1>${sem}${proximo}
-    <div class="grade">
-      <div class="card stat"><b>${fmtTempo(hojeSeg)}</b><span>estudado hoje</span></div>
-      <div class="card stat"><b>${fmtTempo(S.tempo.total)}</b><span>tempo total</span></div>
-      <div class="card stat"><b>${lidas}/${MODS().length}</b><span>aulas lidas</span></div>
-      <div class="card stat"><b>${respTot}/${totQ}</b><span>questões respondidas</span></div>
-      <div class="card stat"><b>${S.simulados.length}</b><span>simulados concluídos</span></div>
-    </div>
-    ${venc.length ? `<div class="card"><h3>Revisões vencidas</h3>${venc.map(m => `<div class="linha"><span class="t">${esc(m.titulo)}</span><a class="btn sec" href="#/aula/${m.id}">Revisar</a></div>`).join('')}</div>` : ''}
+    <dl class="folha" aria-label="Resumo do estudo">
+      <div><dt>Hoje</dt><dd>${fmtTempo(hojeSeg)}</dd></div>
+      <div><dt>Total</dt><dd>${fmtTempo(S.tempo.total)}</dd></div>
+      <div><dt>Aulas lidas</dt><dd>${lidas}/${MODS().length}</dd></div>
+      <div><dt>Questões</dt><dd>${respTot}/${totQ}</dd></div>
+      <div><dt>Simulados</dt><dd>${S.simulados.length}</dd></div>
+    </dl>
+    ${venc.length ? `<div class="card"><h3>Revisões vencidas</h3>${venc.map(m => `<div class="linha"><span class="t"><span class="estado venc">${marcaSvg('circulo')}Revisão vencida</span><br>${esc(m.titulo)}</span><a class="btn sec" href="#/aula/${m.id}">Revisar</a></div>`).join('')}</div>` : ''}
     <h2>Ranking de prioridade</h2>
     <div class="card">${rk.map((p, i) => `<div class="linha">
-      <span class="n mut">${i + 1}º</span>
+      <span class="n ordem">${i + 1}º</span>
       <span class="t"><a href="#/aula/${p.m.id}">${esc(p.m.titulo)}</a><br><small class="mut">Peso ${p.m.peso} · acerto ${p.st.taxa == null ? '—' : pct(p.st.taxa) + '%'} · ${p.st.resp}/${p.st.total} questões</small></span>
       <span class="b">${barra(p.indice, p.nivel === 'alta' ? 'err' : p.nivel === 'média' ? 'warn' : 'ok')}</span>
       <span class="n">${Math.round(p.indice)}</span></div>`).join('')}</div>
@@ -230,7 +245,7 @@ function vPainel() {
 function vAulas() {
   app.innerHTML = `<h1>Aulas</h1>` + MODS().map(m => {
     const st = statsMod(m.id);
-    return `<div class="card"><span class="tag peso">Peso ${m.peso}</span>${st.lida ? '<span class="tag ok">lida</span>' : ''}${st.vencida ? '<span class="tag ined">revisão vencida</span>' : ''}
+    return `<div class="card"><span class="tag peso">Peso ${m.peso}</span>${st.vencida ? `<span class="estado venc">${marcaSvg('circulo')}Revisão vencida</span>` : st.lida ? `<span class="estado lida">${marcaSvg('visto')}Lida</span>` : ''}
       <h3><a href="#/aula/${m.id}">${esc(m.titulo)}</a></h3><p class="mut">${esc(m.resumo)}</p>
       <small class="mut">${st.total} questões · acerto ${st.taxa == null ? '—' : pct(st.taxa) + '%'}</small></div>`;
   }).join('');
@@ -243,11 +258,11 @@ function vAula(id) {
   app.innerHTML = `<div class="aula"><p><a href="#/aulas">← Aulas</a></p>
     <span class="tag peso">Peso ${m.peso}</span>${a && a.lida ? `<span class="tag">lida em ${fmtData(a.lida)}${a.proxima ? ' · próxima revisão ' + fmtData(a.proxima) : ''}</span>` : ''}
     <h1>${esc(m.titulo)}</h1><p>${esc(m.resumo)}</p>
-    <h2>Regras-chave</h2><div class="card"><ul>${m.regras.map(r => `<li>${r}</li>`).join('')}</ul></div>
+    <h2>Regras-chave</h2><div class="regras"><ul>${m.regras.map(r => `<li>${r}</li>`).join('')}</ul></div>
     ${m.secoes.map(s => `<h2>${esc(s.titulo)}</h2>${s.html}`).join('')}
-    <h2>Pegadinhas clássicas do Cebraspe</h2>${m.pegadinhas.map(p => `<div class="pegadinha"><b>${esc(p.titulo)}</b><br>${p.texto}</div>`).join('')}
+    <h2>Pegadinhas clássicas do Cebraspe</h2>${m.pegadinhas.map(p => `<div class="pegadinha">${marcaSvg('supressao')}<div><b>${esc(p.titulo)}</b><br>${p.texto}</div></div>`).join('')}
     <h2>Exemplos comentados</h2>${m.exemplos.map(e => `<div class="exemplo"><em>${e.frase}</em>${e.comentario}</div>`).join('')}
-    <h2>Referências</h2><ul class="mut">${m.referencias.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+    <h2>Referências</h2><ul class="refs">${m.referencias.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     <div class="acoes">
       <button class="btn" id="btnLida">${a && a.lida ? 'Marcar como revisada' : 'Marcar como lida'}</button>
       ${st.total ? `<a class="btn sec" href="#/treino?mod=${id}&filtro=todas&iniciar=1">Praticar ${st.total} questões</a>` : ''}
@@ -306,14 +321,18 @@ function vQuestaoTreino() {
   const m = mod(q.modulo);
   const resp = T.resp;
   const cls = v => resp ? (v === q.gabarito ? 'certa' : v === resp ? 'errada' : '') : '';
-  app.innerHTML = `<p class="mut">Questão ${T.i + 1} de ${T.fila.length} · ${esc(m ? m.titulo : q.modulo)}</p>
-    <div class="card">${badgeOrigem(q)}
+  const certa = resp === q.gabarito;
+  const margem = resp
+    ? `<div class="correcao ${certa ? 'acerto' : 'erro'}"><div class="veredito">${marcaSvg(certa ? 'visto' : 'supressao')}${certa ? 'Certo, você acertou' : 'Errado, correção:'}</div>
+        <div class="gab">Gabarito: ${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}</div><div class="regra">${esc(q.comentario)}</div></div>`
+    : '<span>A correção aparece aqui depois da sua resposta.</span>';
+  app.innerHTML = `<div class="progresso-q"><span>Questão ${T.i + 1} de ${T.fila.length} · ${esc(m ? m.titulo : q.modulo)}</span><span>${T.acertos}/${T.feitas} certas</span></div>
+    <div class="card"><div class="prova"><div class="texto">${badgeOrigem(q)}
     ${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}
-    <p class="afirm">${esc(q.afirmativa)}</p>
-    <div class="resp"><button data-v="C" class="${cls('C')}" ${resp ? 'disabled' : ''}>CERTO</button><button data-v="E" class="${cls('E')}" ${resp ? 'disabled' : ''}>ERRADO</button></div>
-    ${resp ? `<div class="feedback ${resp === q.gabarito ? 'ok' : 'err'}"><b>${resp === q.gabarito ? 'Você acertou!' : 'Você errou.'}</b> Gabarito: ${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}.<br>${esc(q.comentario)}</div>
-      <div class="acoes"><button class="btn" id="prox">${T.i + 1 < T.fila.length ? 'Próxima' : 'Finalizar'}</button></div>`
-    : `<div class="acoes"><button class="btn sec" id="pular">Pular</button></div>`}</div>`;
+    <p class="afirm ${resp && !certa && resp === 'C' ? 'errada' : ''}">${esc(q.afirmativa)}</p>
+    <div class="resp" role="group" aria-label="Julgue o item"><button data-v="C" class="${cls('C')}" ${resp ? 'disabled' : ''}>CERTO</button><button data-v="E" class="${cls('E')}" ${resp ? 'disabled' : ''}>ERRADO</button></div>
+    <div class="acoes" style="margin-top:0">${resp ? `<button class="btn" id="prox">${T.i + 1 < T.fila.length ? 'Próxima questão' : 'Finalizar'}</button>` : '<button class="btn sec" id="pular">Pular</button>'}</div></div>
+    <aside class="margem ${resp ? '' : 'vazia'}" aria-live="polite">${margem}</aside></div></div>`;
   app.querySelectorAll('.resp button').forEach(b => b.onclick = () => {
     T.resp = b.dataset.v; const ok = T.resp === q.gabarito;
     registrar(q, ok); T.feitas++; if (ok) T.acertos++; marcar(); vQuestaoTreino();
@@ -356,7 +375,7 @@ function vSimulado() {
     <p><label class="chk"><input type="checkbox" id="cAnula" ${c.regraAnula ? 'checked' : ''}> Regra real: 1 item errado anula 1 certo</label>
     <label class="chk"><input type="checkbox" id="cBranco" ${c.permitirBranco ? 'checked' : ''}> Permitir deixar em branco (sem pontuação)</label></p>
     <button class="btn" id="go" ${disp ? '' : 'disabled'}>Iniciar simulado</button></div>
-    ${S.simulados.length ? `<h2>Histórico</h2><div class="card">${S.simulados.slice().reverse().map(s => `<div class="linha"><span class="t">${fmtData(s.data)} · ${s.total} itens · ${fmtTempo(s.duracao)}</span><span>${s.certos}C / ${s.errados}E / ${s.branco}B</span><b>${s.nota}</b></div>`).join('')}</div>` : ''}`;
+    ${S.simulados.length ? `<h2>Histórico</h2><div class="card">${S.simulados.slice().reverse().map(s => `<div class="linha"><span class="t">${fmtData(s.data)} · ${s.total} itens · ${fmtTempo(s.duracao)}<br><small class="mut">${s.certos} certos · ${s.errados} errados · ${s.branco} em branco</small></span><span class="b">${barra(Math.max(0, s.nota / s.total * 100), s.nota / s.total >= .5 ? 'ok' : 'err')}</span><b class="n">${s.nota}</b></div>`).join('')}</div>` : ''}`;
   document.getElementById('sN').oninput = e => { document.getElementById('sT').value = Math.round((+e.target.value || 0) * 2.5); };
   document.getElementById('go').onclick = () => {
     const n = Math.max(1, Math.min(disp, +document.getElementById('sN').value || padrao));
@@ -372,12 +391,12 @@ function vSimulado() {
 function vSimQuestao() {
   const q = SIM.fila[SIM.i], sel = SIM.resp[q.id];
   const m = mod(q.modulo), branco = S.config.permitirBranco;
-  app.innerHTML = `<div class="card" style="display:flex;justify-content:space-between;align-items:center">
+  app.innerHTML = `<div class="barra-sim">
       <span>Item <b>${SIM.i + 1}</b>/${SIM.fila.length}</span><span class="cron" id="cron"></span></div>
     <div class="card"><p class="mut">${esc(m ? m.titulo : '')}</p>
       ${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}
       <p class="afirm">${esc(q.afirmativa)}</p>
-      <div class="resp"><button data-v="C" class="${sel === 'C' ? 'sel' : ''}">CERTO</button><button data-v="E" class="${sel === 'E' ? 'sel' : ''}">ERRADO</button>
+      <div class="resp" role="group" aria-label="Julgue o item"><button data-v="C" class="${sel === 'C' ? 'sel' : ''}">CERTO</button><button data-v="E" class="${sel === 'E' ? 'sel' : ''}">ERRADO</button>
       ${branco ? `<button data-v="B" class="${sel === 'B' ? 'sel' : ''}">EM BRANCO</button>` : ''}</div>
       <div class="acoes"><button class="btn sec" id="ant" ${SIM.i ? '' : 'disabled'}>Anterior</button><button class="btn sec" id="prox" ${SIM.i < SIM.fila.length - 1 ? '' : 'disabled'}>Próximo</button><button class="btn perigo" id="fim">Finalizar</button></div></div>
     <div class="nav-q">${SIM.fila.map((x, i) => `<button data-i="${i}" class="${SIM.resp[x.id] ? 'resp-ok' : ''} ${i === SIM.i ? 'atual' : ''}">${i + 1}</button>`).join('')}</div>`;
@@ -419,15 +438,16 @@ function finalizarSimulado() {
 function vSimResultado() {
   const r = SIM.res;
   app.innerHTML = `<h1>Resultado do simulado</h1>
-    <div class="grade"><div class="card stat"><b>${r.nota}</b><span>nota líquida (${r.anula ? 'C − E' : 'apenas C'}) de ${r.total}</span></div>
-    <div class="card stat"><b style="color:var(--ok)">${r.certos}</b><span>certos</span></div>
-    <div class="card stat"><b style="color:var(--err)">${r.errados}</b><span>errados</span></div>
-    <div class="card stat"><b>${r.branco}</b><span>em branco</span></div>
-    <div class="card stat"><b>${fmtTempo(r.duracao)}</b><span>tempo gasto</span></div></div>
+    <div class="resultado-nota"><div><div class="nota">${r.nota}<span class="mut" style="font-size:1.1rem"> / ${r.total}</span></div><small class="mut">nota líquida (${r.anula ? 'certos − errados' : 'apenas certos'})</small></div>
+    <dl class="folha" style="margin:0;flex:1">
+      <div><dt>Certos</dt><dd style="color:var(--visto)">${r.certos}</dd></div>
+      <div><dt>Errados</dt><dd style="color:var(--lapis)">${r.errados}</dd></div>
+      <div><dt>Em branco</dt><dd>${r.branco}</dd></div>
+      <div><dt>Tempo</dt><dd>${fmtTempo(r.duracao)}</dd></div></dl></div>
     <h2>Gabarito comentado</h2>
     ${SIM.fila.map((q, i) => {
       const u = SIM.resp[q.id], ok = u === q.gabarito, br = !u || u === 'B';
-      return `<details class="card"><summary><b>${i + 1}.</b> ${br ? '⚪ em branco' : ok ? '✅ certo' : '❌ errado'} — ${esc(q.afirmativa.slice(0, 90))}…</summary>
+      return `<details class="card"><summary><b>${i + 1}.</b> ${br ? 'em branco' : ok ? 'certo' : 'errado'} — ${esc(q.afirmativa.slice(0, 90))}…</summary>
         ${badgeOrigem(q)}${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}<p class="afirm">${esc(q.afirmativa)}</p>
         <p>Sua resposta: <b>${br ? 'em branco' : u === 'C' ? 'CERTO' : 'ERRADO'}</b> · Gabarito: <b>${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}</b></p>
         <div class="feedback ${ok ? 'ok' : 'err'}">${esc(q.comentario)}</div></details>`;
@@ -443,7 +463,7 @@ function vProgresso() {
   app.innerHTML = `<h1>Progresso</h1>
     <div class="card"><h3>Por tópico</h3>${rk.map(({ m, st }) => `<div class="linha"><span class="t">${esc(m.titulo)}<br><small class="mut">${st.resp}/${st.total} respondidas · ${st.tentOk}/${st.tent} acertos em ${st.tent} tentativas${st.lida ? ' · aula lida' : ''}</small></span>
       <span class="b">${barra(st.taxa == null ? 0 : st.taxa * 100, corTaxa(st.taxa))}</span><span class="n">${st.taxa == null ? '—' : pct(st.taxa) + '%'}</span></div>`).join('')}</div>
-    <div class="card"><h3>Tempo de estudo (últimos dias)</h3>${dias.length ? dias.map(d => `<div class="linha"><span class="t">${d.split('-').reverse().join('/')}</span><span>${fmtTempo(S.tempo.porDia[d])}</span></div>`).join('') : '<p class="mut">Ainda sem registro.</p>'}
+    <div class="card"><h3>Tempo de estudo (últimos dias)</h3>${dias.length ? dias.map(d => { const mx = Math.max(...dias.map(x => S.tempo.porDia[x])); return `<div class="linha"><span class="t">${d.split('-').reverse().join('/')}</span><span class="b" style="width:60%">${barra(S.tempo.porDia[d] / mx * 100)}</span><span class="n" style="width:6rem">${fmtTempo(S.tempo.porDia[d])}</span></div>`; }).join('') : '<p class="mut">Ainda sem registro.</p>'}
       <p class="mut">Total: ${fmtTempo(S.tempo.total)} (contado apenas com a aba em foco)</p></div>
     <div class="card"><h3>Evolução nos simulados</h3>${graficoSimulados()}</div>
     <div class="card"><h3>Backup do progresso</h3>
