@@ -280,13 +280,13 @@ function vAula(id) {
   const st = statsMod(id), a = S.aulas[id];
   const irmas = MODS().filter(x => x.grupo === m.grupo), pos = irmas.findIndex(x => x.id === id);
   const ant = irmas[pos - 1], prox = irmas[pos + 1];
-  app.innerHTML = `<div class="aula"><p><a href="#/aulas">← Aulas</a> · <a href="#/aulas">${esc(m.grupoTitulo)}</a> · aula ${pos + 1} de ${irmas.length}</p>
+  app.innerHTML = `<div class="aula"><p class="trilha"><a href="#/aulas">← Aulas</a> · <a href="#/aulas">${esc(m.grupoTitulo)}</a> · aula ${pos + 1} de ${irmas.length}</p>
     <span class="tag peso">Peso ${m.peso}</span>${a && a.lida ? `<span class="tag">lida em ${fmtData(a.lida)}${a.proxima ? ' · próxima revisão ' + fmtData(a.proxima) : ''}</span>` : ''}
-    <h1>${esc(m.titulo)}</h1><p>${esc(m.resumo)}</p>
-    <h2>Regras-chave</h2><div class="regras"><ul>${m.regras.map(r => `<li>${r}</li>`).join('')}</ul></div>
-    ${m.secoes.map(s => `<h2>${esc(s.titulo)}</h2>${s.html}`).join('')}
-    <h2>Pegadinhas clássicas do Cebraspe</h2>${m.pegadinhas.map(p => `<div class="pegadinha">${marcaSvg('supressao')}<div><b>${esc(p.titulo)}</b><br>${p.texto}</div></div>`).join('')}
-    <h2>Exemplos comentados</h2>${m.exemplos.map(e => `<div class="exemplo"><em>${e.frase}</em>${e.comentario}</div>`).join('')}
+    <h1>${esc(m.titulo)}</h1><p class="resumo">${esc(m.resumo)}</p>
+    <h2>Regras-chave</h2><div class="regras"><ol>${m.regras.map(r => `<li>${r}</li>`).join('')}</ol></div>
+    ${m.secoes.map(s => `<section class="secao"><h2>${esc(s.titulo)}</h2>${s.html}</section>`).join('')}
+    <h2>Pegadinhas clássicas do Cebraspe</h2>${m.pegadinhas.map(p => `<div class="pegadinha"><div class="pg-marca">${marcaSvg('supressao')}<span>Pegadinha</span></div><div><h3>${esc(p.titulo)}</h3><p>${p.texto}</p></div></div>`).join('')}
+    <h2>Exemplos comentados</h2>${m.exemplos.map(e => `<figure class="exemplo"><blockquote>${e.frase}</blockquote><figcaption>${e.comentario}</figcaption></figure>`).join('')}
     <h2>Referências</h2><ul class="refs">${m.referencias.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     <div class="acoes">
       <button class="btn" id="btnLida">${a && a.lida ? 'Marcar como revisada' : 'Marcar como lida'}</button>

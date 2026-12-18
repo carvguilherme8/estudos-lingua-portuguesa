@@ -62,8 +62,8 @@ a{color:var(--noite-2);text-underline-offset:.18em;text-decoration-thickness:1px
 .btn-tema{background:transparent;border:1px solid rgba(255,255,255,.28);color:var(--noite-tx);padding:var(--e2) var(--e3);border-radius:2px;font:500 var(--t-1)/1 var(--sans);cursor:pointer;text-align:left}
 .btn-tema:hover{background:rgba(255,255,255,.08)}
 .btn-tema:focus-visible{outline-color:#fff}
-main{padding:var(--e6) var(--e6) var(--e6);max-width:70rem;width:100%;outline:none}
-.rodape{margin-left:14.5rem;padding:var(--e4) var(--e6);color:var(--tinta-2);font-size:var(--t-1);border-top:1px solid var(--pauta)}
+main{padding:var(--e6);max-width:70rem;width:100%;margin-inline:auto;outline:none}
+.rodape{margin-left:14.5rem;padding:var(--e4) max(var(--e6),calc((100% - 70rem) / 2 + var(--e6)));color:var(--tinta-2);font-size:var(--t-1);border-top:1px solid var(--pauta)}
 
 /* ===== tipografia ===== */
 h1{font:600 var(--t4)/1.15 var(--serif);margin:0 0 var(--e5);letter-spacing:-.01em;text-wrap:balance}
@@ -130,23 +130,36 @@ small{font-size:var(--t-1)}
 .estado.venc{color:var(--lapis)}.estado.lida{color:var(--visto)}
 
 /* ===== aulas (leitura) ===== */
-.aula{max-width:46rem}
-.aula>p,.aula li,.aula td,.aula th{font-family:var(--serif);font-size:var(--t1);line-height:1.65}
-.aula h2{border-bottom:1px solid var(--pauta-2);padding-bottom:var(--e2)}
-.aula ul,.aula ol{padding-left:1.3rem}
-.aula li{margin-bottom:var(--e2)}
-.aula table{border-collapse:collapse;margin:var(--e3) 0;width:100%;font-size:var(--t0)}
-.aula th,.aula td{border:1px solid var(--pauta-2);padding:var(--e2) var(--e3);text-align:left;vertical-align:top;font-size:var(--t0)}
-.aula th{background:var(--folha2);font-family:var(--sans);font-weight:600}
+.aula{max-width:44rem;margin-inline:auto}
+.aula>p,.aula .secao p,.aula .secao li,.aula .regras li{font:400 1.125rem/1.72 var(--serif);color:var(--tinta)}
+.aula>p.trilha{font:400 var(--t-1)/1.5 var(--sans);color:var(--tinta-2)}
+.aula .resumo{font:400 var(--t2)/1.6 var(--serif);color:var(--tinta-2);margin-bottom:var(--e5)}
+.aula h2{font-size:var(--t3);margin:3rem 0 var(--e4);padding-bottom:var(--e2);border-bottom:1px solid var(--pauta-2)}
+.aula h3{font:600 var(--t1)/1.35 var(--serif);margin:var(--e5) 0 var(--e2)}
+.aula p{margin:0 0 1em}
+.aula strong{font-weight:650}
+.aula ul,.aula ol{padding-left:1.4rem;margin:0 0 1em}
+.aula li{margin-bottom:.45em}
+.aula li::marker{color:var(--tinta-2)}
+.aula table{border-collapse:collapse;margin:var(--e4) 0 var(--e5);width:100%}
+.aula th,.aula td{border:1px solid var(--pauta-2);padding:var(--e2) var(--e3);text-align:left;vertical-align:top;font:400 var(--t0)/1.5 var(--serif)}
+.aula th{background:var(--folha2);font:600 var(--t-1)/1.4 var(--sans)}
 .aula code{background:var(--folha2);padding:0 .3rem;border-radius:2px;font-size:.92em}
-.regras{background:var(--folha);border:1px solid var(--pauta);padding:var(--e4) var(--e5);margin-bottom:var(--e4)}
-.regras ul{margin:0;padding-left:1.3rem}
-.pegadinha{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:var(--e3);border:1px solid var(--lapis);background:var(--lapis-bg);padding:var(--e3) var(--e4);margin:var(--e3) 0;font-family:var(--serif);font-size:var(--t1);line-height:1.6}
-.pegadinha .marca-svg{color:var(--lapis);width:1.6rem;height:1.6rem}
-.pegadinha b{font-family:var(--sans);color:var(--lapis)}
-.exemplo{border:1px solid var(--pauta);background:var(--folha);padding:var(--e3) var(--e4);margin:var(--e3) 0;font-family:var(--serif);font-size:var(--t1);line-height:1.6}
-.exemplo>em{display:block;margin-bottom:var(--e2)}
-.aula .refs{color:var(--tinta-2);font-size:var(--t0)}
+.regras{background:var(--folha);border:1px solid var(--pauta);padding:var(--e4) var(--e5) var(--e2)}
+.regras ol{margin:0;padding-left:1.6rem}
+.regras li{padding-left:.25rem}
+/* pegadinha: folha neutra, a marca de revisão fica na margem */
+.pegadinha{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:var(--e4);background:var(--folha);border:1px solid var(--pauta);padding:var(--e4) var(--e5);margin:0 0 var(--e3)}
+.pegadinha .pg-marca{display:flex;flex-direction:column;gap:var(--e1);color:var(--lapis);font:700 .72rem/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;border-right:1px dashed var(--pauta-2);padding-right:var(--e3)}
+.pegadinha .pg-marca .marca-svg{width:1.5rem;height:1.5rem}
+.pegadinha h3{margin:0 0 var(--e2);font:600 var(--t1)/1.4 var(--serif);color:var(--tinta)}
+.pegadinha p{margin:0;font:400 var(--t1)/1.68 var(--serif)}
+/* exemplo: a frase em destaque, o comentário logo abaixo */
+.exemplo{margin:0 0 var(--e3);background:var(--folha);border:1px solid var(--pauta);padding:var(--e4) var(--e5)}
+.exemplo blockquote{margin:0 0 var(--e3);padding:0 0 var(--e3);border-bottom:1px dashed var(--pauta-2);font:italic 400 1.125rem/1.6 var(--serif);color:var(--tinta)}
+.exemplo figcaption{font:400 var(--t1)/1.68 var(--serif);color:var(--tinta)}
+
+.aula .refs li{font:400 var(--t0)/1.55 var(--sans);color:var(--tinta-2);word-break:break-word}
 
 /* ===== prova: enunciado + margem de correção ===== */
 .prova{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:var(--e5);align-items:start}
@@ -229,7 +242,8 @@ details summary::marker{color:var(--noite-2)}
   .hoje{border:0;padding:0;gap:var(--e2)}
   main{padding:var(--e5) var(--e4)}
   .rodape{margin-left:0;padding:var(--e4)}
-  .passo,.prova{grid-template-columns:1fr}
+  .passo,.prova,.pegadinha{grid-template-columns:1fr}
+  .pegadinha .pg-marca{flex-direction:row;align-items:center;border-right:0;padding:0}
   .passo .indice,.margem{border-left:0;border-top:1px dashed var(--pauta-2);padding:var(--e3) 0 0}
   .linha{flex-wrap:wrap}.linha .b{width:100%;order:3}
 }
