@@ -6,10 +6,24 @@ const KEY = 'lp-cebraspe-v1';
 const DIA = 864e5;
 const INTERVALOS_REVISAO = [1, 3, 7, 15, 30, 60]; // dias
 
-const MODS = () => (window.CONTEUDO || []).slice().sort((a, b) => a.id.localeCompare(b.id));
+/* data/grupos.js define o mapa; cada aula tem conteúdo em data/aulas/<id>.js e questões em data/q/<id>.js */
+let _aulas = null;
+function MODS() {
+  if (_aulas) return _aulas;
+  const conteudo = {}; (window.AULAS || []).forEach(a => { conteudo[a.id] = a; });
+  _aulas = [];
+  (window.GRUPOS || []).forEach(g => g.aulas.forEach(a => {
+    const c = conteudo[a.id];
+    if (c) _aulas.push(Object.assign({}, c, { id: a.id, titulo: a.titulo, peso: a.peso, grupo: g.id, grupoTitulo: g.titulo }));
+  }));
+  return _aulas;
+}
+const GRUPOS = () => (window.GRUPOS || []).map(g => Object.assign({}, g, { aulas: MODS().filter(m => m.grupo === g.id) })).filter(g => g.aulas.length);
 const QS = () => window.QUESTOES || [];
 const mod = id => MODS().find(m => m.id === id);
-const qsDe = id => QS().filter(q => q.modulo === id);
+const _porAula = {};
+const qsDe = id => _porAula[id] || (_porAula[id] = QS().filter(q => q.aula === id));
+const qsGrupo = gid => MODS().filter(m => m.grupo === gid).flatMap(m => qsDe(m.id));
 
 function estadoPadrao() {
   return {
@@ -79,6 +93,12 @@ function statsMod(id) {
   };
 }
 
+function statsGrupo(gid) {
+  let resp = 0, ok = 0, total = 0, lidas = 0, n = 0;
+  MODS().filter(m => m.grupo === gid).forEach(m => { const st = statsMod(m.id); resp += st.resp; ok += st.ok; total += st.total; n++; if (st.lida) lidas++; });
+  return { resp, ok, total, lidas, n, taxa: resp ? ok / resp : null };
+}
+
 /* Índice de prioridade (0–100): peso da banca 40% + lacuna de acerto 40% + recência/revisão 20% */
 function prioridade(m) {
   const st = statsMod(m.id);
@@ -90,7 +110,7 @@ function prioridade(m) {
   if (st.vencida) fRec = 1;
   const indice = 100 * (0.4 * fPeso + 0.4 * fLacuna + 0.2 * fRec);
 
-  const motivos = [`${m.titulo.split(/[:—(]/)[0].trim()} tem peso ${m.peso} no Cebraspe`];
+  const motivos = [`${m.titulo} tem peso ${m.peso} no Cebraspe`];
   if (st.resp === 0) motivos.push('você ainda não respondeu questões desse tema');
   else motivos.push(`sua taxa de acerto atual está em ${pct(st.taxa)}%` + (st.resp < 5 ? ` (apenas ${st.resp} questões respondidas)` : ''));
   if (!st.ultima) motivos.push('o tema nunca foi estudado');
@@ -146,7 +166,7 @@ const VAR_COR = { ok: 'var(--visto)', warn: 'var(--aviso)', err: 'var(--lapis)' 
 
 function graficoBarras(lista) {
   // lista: [{rot, valor(0-1|null)}]
-  const W = 640, L = 150, H = lista.length * 26 + 10;
+  const W = 640, L = 190, H = lista.length * 26 + 10;
   const linhas = lista.map((it, i) => {
     const y = i * 26 + 6, w = it.valor == null ? 0 : (W - L - 50) * it.valor;
     const cor = it.valor == null ? 'var(--pauta)' : VAR_COR[corTaxa(it.valor)];
@@ -196,7 +216,6 @@ function navegar() {
   atualizarHoje();
   window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', navegar);
 
 /* ================= Painel ================= */
 function vPainel() {
@@ -229,25 +248,27 @@ function vPainel() {
       <div><dt>Simulados</dt><dd>${S.simulados.length}</dd></div>
     </dl>
     ${venc.length ? `<div class="card"><h3>Revisões vencidas</h3>${venc.map(m => `<div class="linha"><span class="t"><span class="estado venc">${marcaSvg('circulo')}Revisão vencida</span><br>${esc(m.titulo)}</span><a class="btn sec" href="#/aula/${m.id}">Revisar</a></div>`).join('')}</div>` : ''}
-    <h2>Ranking de prioridade</h2>
-    <div class="card">${rk.map((p, i) => `<div class="linha">
+    <h2>Ranking de prioridade <small class="mut">(10 primeiras de ${rk.length} aulas)</small></h2>
+    <div class="card">${rk.slice(0, 10).map((p, i) => `<div class="linha">
       <span class="n ordem">${i + 1}º</span>
-      <span class="t"><a href="#/aula/${p.m.id}">${esc(p.m.titulo)}</a><br><small class="mut">Peso ${p.m.peso} · acerto ${p.st.taxa == null ? '—' : pct(p.st.taxa) + '%'} · ${p.st.resp}/${p.st.total} questões</small></span>
+      <span class="t"><a href="#/aula/${p.m.id}">${esc(p.m.titulo)}</a><br><small class="mut">${esc(p.m.grupoTitulo)} · peso ${p.m.peso} · acerto ${p.st.taxa == null ? '—' : pct(p.st.taxa) + '%'} · ${p.st.resp}/${p.st.total} questões</small></span>
       <span class="b">${barra(p.indice, p.nivel === 'alta' ? 'err' : p.nivel === 'média' ? 'warn' : 'ok')}</span>
       <span class="n">${Math.round(p.indice)}</span></div>`).join('')}</div>
-    <h2>Desempenho por tópico</h2>
-    <div class="card">${graficoBarras(MODS().map(m => ({ rot: m.id.toUpperCase() + ' · ' + m.titulo.split(/[:—(]/)[0].trim().slice(0, 18), valor: statsMod(m.id).taxa })))}</div>
+    <h2>Desempenho por grupo</h2>
+    <div class="card">${graficoBarras(GRUPOS().map(g => ({ rot: g.titulo.length > 24 ? g.titulo.slice(0, 23) + '…' : g.titulo, valor: statsGrupo(g.id).taxa })))}</div>
     <h2>Evolução nos simulados</h2>
     <div class="card">${graficoSimulados()}</div>`;
 }
 
 /* ================= Aulas ================= */
 function vAulas() {
-  app.innerHTML = `<h1>Aulas</h1>` + MODS().map(m => {
-    const st = statsMod(m.id);
-    return `<div class="card"><span class="tag peso">Peso ${m.peso}</span>${st.vencida ? `<span class="estado venc">${marcaSvg('circulo')}Revisão vencida</span>` : st.lida ? `<span class="estado lida">${marcaSvg('visto')}Lida</span>` : ''}
-      <h3><a href="#/aula/${m.id}">${esc(m.titulo)}</a></h3><p class="mut">${esc(m.resumo)}</p>
-      <small class="mut">${st.total} questões · acerto ${st.taxa == null ? '—' : pct(st.taxa) + '%'}</small></div>`;
+  app.innerHTML = `<h1>Aulas</h1><p class="mut">${MODS().length} aulas curtas em ${GRUPOS().length} grupos do edital Cebraspe, cada uma com as próprias questões.</p>` + GRUPOS().map(g => {
+    const sg = statsGrupo(g.id);
+    return `<section class="grupo"><h2 id="g-${g.id}">${esc(g.titulo)} <small class="mut">${sg.lidas}/${sg.n} lidas · acerto ${sg.taxa == null ? '—' : pct(sg.taxa) + '%'}</small></h2>
+    <div class="card">${g.aulas.map(m => { const st = statsMod(m.id); return `<div class="linha">
+      <span class="t"><a href="#/aula/${m.id}">${esc(m.titulo)}</a><br><small class="mut">peso ${m.peso} · ${st.total} questões · acerto ${st.taxa == null ? '—' : pct(st.taxa) + '%'}</small></span>
+      <span class="b">${st.vencida ? `<span class="estado venc">${marcaSvg('circulo')}Revisão vencida</span>` : st.lida ? `<span class="estado lida">${marcaSvg('visto')}Lida</span>` : '<small class="mut">Não lida</small>'}</span>
+      <a class="btn sec" href="#/treino?mod=${m.id}&filtro=todas&iniciar=1" ${st.total ? '' : 'hidden'}>Questões</a></div>`; }).join('')}</div></section>`;
   }).join('');
 }
 
@@ -255,7 +276,9 @@ function vAula(id) {
   const m = mod(id);
   if (!m) { app.innerHTML = '<p>Aula não encontrada. <a href="#/aulas">Voltar</a></p>'; return; }
   const st = statsMod(id), a = S.aulas[id];
-  app.innerHTML = `<div class="aula"><p><a href="#/aulas">← Aulas</a></p>
+  const irmas = MODS().filter(x => x.grupo === m.grupo), pos = irmas.findIndex(x => x.id === id);
+  const ant = irmas[pos - 1], prox = irmas[pos + 1];
+  app.innerHTML = `<div class="aula"><p><a href="#/aulas">← Aulas</a> · <a href="#/aulas">${esc(m.grupoTitulo)}</a> · aula ${pos + 1} de ${irmas.length}</p>
     <span class="tag peso">Peso ${m.peso}</span>${a && a.lida ? `<span class="tag">lida em ${fmtData(a.lida)}${a.proxima ? ' · próxima revisão ' + fmtData(a.proxima) : ''}</span>` : ''}
     <h1>${esc(m.titulo)}</h1><p>${esc(m.resumo)}</p>
     <h2>Regras-chave</h2><div class="regras"><ul>${m.regras.map(r => `<li>${r}</li>`).join('')}</ul></div>
@@ -266,7 +289,8 @@ function vAula(id) {
     <div class="acoes">
       <button class="btn" id="btnLida">${a && a.lida ? 'Marcar como revisada' : 'Marcar como lida'}</button>
       ${st.total ? `<a class="btn sec" href="#/treino?mod=${id}&filtro=todas&iniciar=1">Praticar ${st.total} questões</a>` : ''}
-    </div></div>`;
+    </div>
+    <nav class="vizinhas" aria-label="Aulas do grupo">${ant ? `<a href="#/aula/${ant.id}">← ${esc(ant.titulo)}</a>` : '<span></span>'}${prox ? `<a href="#/aula/${prox.id}">${esc(prox.titulo)} →</a>` : ''}</nav></div>`;
   document.getElementById('btnLida').onclick = () => {
     const x = S.aulas[id] || { revisoes: -1 };
     x.revisoes = (x.revisoes || 0) + (x.lida ? 1 : 0);
@@ -284,7 +308,7 @@ function registrar(q, ok) {
   if (r.h.length > 20) r.h.shift();
 }
 function filtrar(modId, filtro) {
-  let qs = modId && modId !== 'todos' ? qsDe(modId) : QS();
+  let qs = !modId || modId === 'todos' ? QS() : modId.startsWith('g:') ? qsGrupo(modId.slice(2)) : qsDe(modId);
   if (filtro === 'erradas') qs = qs.filter(q => { const u = ultimoResultado(q.id); return u && !u[1]; });
   if (filtro === 'nao') qs = qs.filter(q => !ultimoResultado(q.id));
   return qs;
@@ -297,9 +321,9 @@ function vTreino(params) {
     if (fila.length) return vQuestaoTreino();
     history.replaceState(null, '', '#/treino');
   }
-  const opts = MODS().map(m => `<option value="${m.id}">${esc(m.titulo)} (${qsDe(m.id).length})</option>`).join('');
+  const opts = GRUPOS().map(g => `<optgroup label="${esc(g.titulo)}"><option value="g:${g.id}">Todo o grupo (${qsGrupo(g.id).length})</option>${g.aulas.map(m => `<option value="${m.id}">${esc(m.titulo)} (${qsDe(m.id).length})</option>`).join('')}</optgroup>`).join('');
   app.innerHTML = `<h1>Treino por tópico</h1><div class="card"><div class="form">
-    <div><label for="fMod">Tópico</label><select id="fMod"><option value="todos">Todos os tópicos (${QS().length})</option>${opts}</select></div>
+    <div><label for="fMod">Aula ou grupo</label><select id="fMod"><option value="todos">Todas as aulas (${QS().length})</option>${opts}</select></div>
     <div><label for="fFil">Filtro</label><select id="fFil"><option value="todas">Todas</option><option value="erradas">Apenas erradas</option><option value="nao">Não respondidas</option></select></div>
     <div><button class="btn" id="go">Iniciar</button></div></div>
     <p class="mut" id="cont"></p></div>
@@ -318,7 +342,7 @@ function vQuestaoTreino() {
       <div class="acoes"><a class="btn" href="#/treino">Nova sessão</a><a class="btn sec" href="#/">Painel</a></div></div>`;
     return;
   }
-  const m = mod(q.modulo);
+  const m = mod(q.aula);
   const resp = T.resp;
   const cls = v => resp ? (v === q.gabarito ? 'certa' : v === resp ? 'errada' : '') : '';
   const certa = resp === q.gabarito;
@@ -326,7 +350,7 @@ function vQuestaoTreino() {
     ? `<div class="correcao ${certa ? 'acerto' : 'erro'}"><div class="veredito">${marcaSvg(certa ? 'visto' : 'supressao')}${certa ? 'Certo, você acertou' : 'Errado, correção:'}</div>
         <div class="gab">Gabarito: ${q.gabarito === 'C' ? 'CERTO' : 'ERRADO'}</div><div class="regra">${esc(q.comentario)}</div></div>`
     : '<span>A correção aparece aqui depois da sua resposta.</span>';
-  app.innerHTML = `<div class="progresso-q"><span>Questão ${T.i + 1} de ${T.fila.length} · ${esc(m ? m.titulo : q.modulo)}</span><span>${T.acertos}/${T.feitas} certas</span></div>
+  app.innerHTML = `<div class="progresso-q"><span>Questão ${T.i + 1} de ${T.fila.length} · ${esc(m ? m.titulo : q.aula)}</span><span>${T.acertos}/${T.feitas} certas</span></div>
     <div class="card"><div class="prova"><div class="texto">${badgeOrigem(q)}
     ${q.textoBase ? `<div class="texto-base">${esc(q.textoBase)}</div>` : ''}
     <p class="afirm ${resp && !certa && resp === 'C' ? 'errada' : ''}">${esc(q.afirmativa)}</p>
@@ -344,21 +368,11 @@ function vQuestaoTreino() {
 /* ================= Simulado ================= */
 let SIM = null;
 function montarSimulado(n) {
-  // distribui as questões proporcionalmente ao peso (maior resto), limitado ao banco disponível
-  const mods = MODS().filter(m => qsDe(m.id).length);
-  const somaPeso = mods.reduce((s, m) => s + m.peso, 0);
-  n = Math.min(n, QS().length);
-  const cota = {}; let atrib = 0;
-  mods.forEach(m => { const x = n * m.peso / somaPeso; cota[m.id] = { f: Math.floor(x), r: x % 1 }; atrib += Math.floor(x); });
-  mods.slice().sort((a, b) => cota[b.id].r - cota[a.id].r).forEach(m => { if (atrib < n) { cota[m.id].f++; atrib++; } });
-  let fila = [];
-  const sobra = [];
-  mods.forEach(m => {
-    const emb = embaralhar(qsDe(m.id)), k = Math.min(cota[m.id].f, emb.length);
-    fila = fila.concat(emb.slice(0, k)); sobra.push(...emb.slice(k));
-  });
-  fila = fila.concat(embaralhar(sobra).slice(0, n - fila.length));
-  return embaralhar(fila);
+  // amostragem ponderada sem reposição (Efraimidis–Spirakis): cada aula pesa o seu "peso",
+  // dividido igualmente entre as suas questões; assim temas de peso 5 aparecem mais.
+  const pool = QS().filter(q => mod(q.aula));
+  return pool.map(q => { const m = mod(q.aula); const w = m.peso / qsDe(m.id).length; return { q, k: Math.pow(Math.random(), 1 / w) }; })
+    .sort((a, b) => b.k - a.k).slice(0, Math.min(n, pool.length)).map(x => x.q);
 }
 
 function vSimulado() {
@@ -367,7 +381,7 @@ function vSimulado() {
   const disp = QS().length, c = S.config;
   const padrao = Math.min(30, disp);
   app.innerHTML = `<h1>Simulado cronometrado</h1><div class="card">
-    <p>Prova mista com proporção dos temas baseada no <b>peso</b> de cada módulo na banca. Nota líquida no padrão Cebraspe.</p>
+    <p>Prova mista com proporção dos temas sorteada com peso maior para as aulas de maior incidência no Cebraspe. Nota líquida no padrão Cebraspe.</p>
     <div class="form">
       <div><label for="sN">Nº de itens (máx. ${disp})</label><input id="sN" type="number" min="5" max="${disp}" value="${padrao}"></div>
       <div><label for="sT">Tempo (minutos)</label><input id="sT" type="number" min="5" max="300" value="${Math.round(padrao * 2.5)}"></div>
@@ -390,7 +404,7 @@ function vSimulado() {
 
 function vSimQuestao() {
   const q = SIM.fila[SIM.i], sel = SIM.resp[q.id];
-  const m = mod(q.modulo), branco = S.config.permitirBranco;
+  const m = mod(q.aula), branco = S.config.permitirBranco;
   app.innerHTML = `<div class="barra-sim">
       <span>Item <b>${SIM.i + 1}</b>/${SIM.fila.length}</span><span class="cron" id="cron"></span></div>
     <div class="card"><p class="mut">${esc(m ? m.titulo : '')}</p>
@@ -458,11 +472,10 @@ function vSimResultado() {
 
 /* ================= Progresso e backup ================= */
 function vProgresso() {
-  const rk = MODS().map(m => ({ m, st: statsMod(m.id) }));
-  const dias = Object.keys(S.tempo.porDia).sort().slice(-7);
+    const dias = Object.keys(S.tempo.porDia).sort().slice(-7);
   app.innerHTML = `<h1>Progresso</h1>
-    <div class="card"><h3>Por tópico</h3>${rk.map(({ m, st }) => `<div class="linha"><span class="t">${esc(m.titulo)}<br><small class="mut">${st.resp}/${st.total} respondidas · ${st.tentOk}/${st.tent} acertos em ${st.tent} tentativas${st.lida ? ' · aula lida' : ''}</small></span>
-      <span class="b">${barra(st.taxa == null ? 0 : st.taxa * 100, corTaxa(st.taxa))}</span><span class="n">${st.taxa == null ? '—' : pct(st.taxa) + '%'}</span></div>`).join('')}</div>
+    <div class="card"><h3>Por grupo</h3>${GRUPOS().map(g => { const sg = statsGrupo(g.id); return `<details class="grupo-prog"><summary><span class="linha"><span class="t">${esc(g.titulo)}<br><small class="mut">${sg.resp}/${sg.total} respondidas · ${sg.lidas}/${sg.n} aulas lidas</small></span><span class="b">${barra(sg.taxa == null ? 0 : sg.taxa * 100, corTaxa(sg.taxa))}</span><span class="n">${sg.taxa == null ? '—' : pct(sg.taxa) + '%'}</span></span></summary>
+      ${g.aulas.map(m => { const st = statsMod(m.id); return `<div class="linha sub"><span class="t"><a href="#/aula/${m.id}">${esc(m.titulo)}</a><br><small class="mut">${st.resp}/${st.total} respondidas · ${st.tentOk}/${st.tent} acertos nas tentativas${st.lida ? ' · lida' : ''}</small></span><span class="b">${barra(st.taxa == null ? 0 : st.taxa * 100, corTaxa(st.taxa))}</span><span class="n">${st.taxa == null ? '—' : pct(st.taxa) + '%'}</span></div>`; }).join('')}</details>`; }).join('')}</div>
     <div class="card"><h3>Tempo de estudo (últimos dias)</h3>${dias.length ? dias.map(d => { const mx = Math.max(...dias.map(x => S.tempo.porDia[x])); return `<div class="linha"><span class="t">${d.split('-').reverse().join('/')}</span><span class="b" style="width:60%">${barra(S.tempo.porDia[d] / mx * 100)}</span><span class="n" style="width:6rem">${fmtTempo(S.tempo.porDia[d])}</span></div>`; }).join('') : '<p class="mut">Ainda sem registro.</p>'}
       <p class="mut">Total: ${fmtTempo(S.tempo.total)} (contado apenas com a aba em foco)</p></div>
     <div class="card"><h3>Evolução nos simulados</h3>${graficoSimulados()}</div>
@@ -501,5 +514,10 @@ function vProgresso() {
   };
 }
 
-navegar();
+function carregarScript(src) {
+  return new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.body.appendChild(s); });
+}
+app.innerHTML = '<p class="mut">Carregando aulas e questões…</p>';
+const ids = (window.GRUPOS || []).flatMap(g => g.aulas.map(a => a.id));
+Promise.all(ids.flatMap(id => [carregarScript('data/aulas/' + id + '.js'), carregarScript('data/q/' + id + '.js')])).then(() => { _aulas = null; Object.keys(_porAula).forEach(k => delete _porAula[k]); window.addEventListener('hashchange', navegar); navegar(); });
 })();

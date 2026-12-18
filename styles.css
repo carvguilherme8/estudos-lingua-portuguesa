@@ -199,6 +199,18 @@ details[open] summary{margin-bottom:var(--e3)}
 .feedback.ok{border-color:var(--visto);background:var(--visto-bg)}
 .feedback.err{border-color:var(--lapis);background:var(--lapis-bg)}
 
+/* grupos, progresso e navegação entre aulas */
+.grupo h2 small{font:400 var(--t-1) var(--sans);margin-left:var(--e2)}
+h2 small{font:400 var(--t-1) var(--sans)}
+.grupo-prog{border-bottom:1px solid var(--pauta)}
+.grupo-prog:last-child{border-bottom:0}
+.grupo-prog>summary{list-style:none;cursor:pointer}
+.grupo-prog>summary::-webkit-details-marker{display:none}
+.grupo-prog>summary .linha{border-bottom:0}
+.grupo-prog[open]>summary .t::after{content:" — recolher";color:var(--tinta-2);font-size:var(--t-1)}
+.linha.sub{padding-left:var(--e5);border-bottom:1px dashed var(--pauta)}
+.vizinhas{display:flex;justify-content:space-between;gap:var(--e4);margin-top:var(--e6);padding-top:var(--e4);border-top:1px solid var(--pauta-2);font-family:var(--sans)}
+
 /* gráficos */
 svg text{fill:var(--tinta-2);font:500 11px var(--sans)}
 .leg{font-size:var(--t-1);color:var(--tinta-2)}
