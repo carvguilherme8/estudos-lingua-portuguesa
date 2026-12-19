@@ -167,17 +167,8 @@ function corTaxa(t) { return t == null ? '' : t >= .7 ? 'ok' : t >= .5 ? 'warn' 
 const VAR_COR = { ok: 'var(--visto)', warn: 'var(--aviso)', err: 'var(--lapis)' };
 
 function graficoBarras(lista) {
-  // lista: [{rot, valor(0-1|null)}]
-  const W = 640, L = 190, H = lista.length * 26 + 10;
-  const linhas = lista.map((it, i) => {
-    const y = i * 26 + 6, w = it.valor == null ? 0 : (W - L - 50) * it.valor;
-    const cor = it.valor == null ? 'var(--pauta)' : VAR_COR[corTaxa(it.valor)];
-    return `<text x="0" y="${y + 13}">${esc(it.rot)}</text>
-      <rect x="${L}" y="${y}" width="${W - L - 50}" height="16" fill="var(--folha2)" stroke="var(--pauta)"/>
-      <rect x="${L}" y="${y}" width="${w}" height="16" fill="${cor}"/>
-      <text x="${L + (W - L - 50) + 6}" y="${y + 13}">${it.valor == null ? '—' : pct(it.valor) + '%'}</text>`;
-  }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Taxa de acerto por tópico">${linhas}</svg>`;
+  // lista: [{rot, valor(0-1|null)}]; linhas em HTML para acompanhar qualquer largura de tela
+  return `<div class="grafico" role="img" aria-label="Taxa de acerto por grupo">${lista.map(it => `<div class="linha"><span class="t">${esc(it.rot)}</span><span class="b">${barra(it.valor == null ? 0 : it.valor * 100, corTaxa(it.valor))}</span><span class="n">${it.valor == null ? '—' : pct(it.valor) + '%'}</span></div>`).join('')}</div>`;
 }
 
 function graficoSimulados() {
@@ -257,7 +248,7 @@ function vPainel() {
       <span class="b">${barra(p.indice, p.nivel === 'alta' ? 'err' : p.nivel === 'média' ? 'warn' : 'ok')}</span>
       <span class="n">${Math.round(p.indice)}</span></div>`).join('')}</div>
     <h2>Desempenho por grupo</h2>
-    <div class="card">${graficoBarras(GRUPOS().map(g => ({ rot: g.titulo.length > 24 ? g.titulo.slice(0, 23) + '…' : g.titulo, valor: statsGrupo(g.id).taxa })))}</div>
+    <div class="card">${graficoBarras(GRUPOS().map(g => ({ rot: g.titulo, valor: statsGrupo(g.id).taxa })))}</div>
     <h2>Evolução nos simulados</h2>
     <div class="card">${graficoSimulados()}</div>`;
 }
